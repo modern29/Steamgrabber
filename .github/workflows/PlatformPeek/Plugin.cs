@@ -1,0 +1,92 @@
+using System;
+using System.Collections.Generic;
+using BepInEx;
+using BepInEx.Configuration;
+using BepInEx.Unity.IL2CPP;
+using HarmonyLib;
+using InnerNet;
+using UnityEngine;
+
+namespace PlatformPeek;
+
+[BepInAutoPlugin]
+[BepInProcess("Among Us.exe")]
+[BepInDependency(ReactorPlugin.Id, BepInDependency.DependencyFlags.SoftDependency)]
+[BepInDependency("FusionCore", BepInDependency.DependencyFlags.SoftDependency)]
+public partial class Plugin : BasePlugin
+{
+    internal static Plugin Instance { get; private set; }
+    internal static Harmony Harmony { get; private set; }
+
+    internal static ConfigEntry<string> ApiKey;
+    internal static ConfigEntry<bool> PostToChat, ShowSelf;
+
+    internal static readonly Dictionary<int, string> IdsByClient = new();
+
+    public override void Load()
+    {
+        Instance = this;
+        ApiKey    = Config.Bind("Steam",  "WebApiKey", "",
+            "Optional Steam Web API key for persona/avatar/creation info. https://steamcommunity.com/dev/apikey");
+        PostToChat = Config.Bind("Display", "PostToChat", true, "Announce resolved profiles in lobby chat.");
+        ShowSelf   = Config.Bind("Display", "ShowSelf",   true, "Include your own row in the panel.");
+
+        Harmony = new Harmony(Id);
+        Harmony.PatchAll();
+
+        AddComponent<PanelBehaviour>();
+        Log.LogInfo("PlatformPeek loaded.");
+    }
+
+    internal static void OnClientJoined(ClientData data)
+    {
+        try
+        {
+            if (data?.PlatformData == null) return;
+
+            if (!SteamIds.TryGet(data.PlatformData, out var id))
+            {
+                Log.LogInfo($"[{data.PlayerName}] platform={SteamIds.PlatformLabel(data.PlatformData)} " +
+                            $"puid={data.PlatformData.Puid} — no SteamID64.");
+                return;
+            }
+
+            IdsByClient[data.Id] = id;
+            var url = SteamIds.ProfileUrl(id);
+            Log.LogInfo($"[{data.PlayerName}] steam={id} {url}");
+
+            if (!string.IsNullOrWhiteSpace(ApiKey.Value) && SteamApi.NeedsFetch(id))
+                SteamApi.Fetch(ApiKey.Value, id);
+
+            if (PostToChat.Value && HudManager.InstanceExists)
+                PostLine($"{data.PlayerName} → {url}");
+        }
+        catch (Exception e) { Log.LogWarning(e); }
+    }
+
+    private static void PostLine(string msg)
+    {
+        try
+        {
+            var self = PlayerControl.LocalPlayer;
+            if (self == null) return;
+            HudManager.Instance.Chat.AddChat(self, msg);
+        }
+        catch { }
+    }
+}
+
+[HarmonyPatch(typeof(AmongUsClient), nameof(AmongUsClient.OnPlayerJoined))]
+internal static class JoinPatch
+{
+    public static void Postfix(ClientData data) => Plugin.OnClientJoined(data);
+}
+
+[HarmonyPatch(typeof(AmongUsClient), nameof(AmongUsClient.OnPlayerLeft))]
+internal static class LeavePatch
+{
+    public static void Postfix(ClientData data)
+    {
+        if (data != null) Plugin.IdsByClient.Remove(data.Id);
+    }
+}
