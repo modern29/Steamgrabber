@@ -5,16 +5,18 @@ using BepInEx.Configuration;
 using BepInEx.Unity.IL2CPP;
 using HarmonyLib;
 using InnerNet;
+using Reactor;
 using UnityEngine;
 
 namespace PlatformPeek;
 
-[BepInAutoPlugin]
+[BepInPlugin(PluginGuid, "PlatformPeek", "1.0.0")]
 [BepInProcess("Among Us.exe")]
 [BepInDependency(ReactorPlugin.Id, BepInDependency.DependencyFlags.SoftDependency)]
 [BepInDependency("FusionCore", BepInDependency.DependencyFlags.SoftDependency)]
-public partial class Plugin : BasePlugin
+public class Plugin : BasePlugin
 {
+    internal const string PluginGuid = "modern29.platformpeek";
     internal static Plugin Instance { get; private set; }
     internal static Harmony Harmony { get; private set; }
 
@@ -37,7 +39,7 @@ public partial class Plugin : BasePlugin
         ButtonY    = Config.Bind("Button", "Y", 120f, "Button Y position.");
         ButtonSize = Config.Bind("Button", "Size", 56f, "Button size in pixels.");
 
-        Harmony = new Harmony(Id);
+        Harmony = new Harmony(PluginGuid);
         Harmony.PatchAll();
 
         AddComponent<PanelBehaviour>();

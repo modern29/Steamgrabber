@@ -12,6 +12,7 @@
     <!-- bump these to the current game build / BepInEx be-build -->
     <PackageReference Include="AmongUs.GameLibs.Steam" Version="2026.9.29" />
     <PackageReference Include="BepInEx.Unity.IL2CPP" Version="6.0.0-be.738" PrivateAssets="all" />
+    <PackageReference Include="BepInEx.IL2CPP.MSBuild" Version="2.1.0-rc.1" PrivateAssets="all" ExcludeAssets="runtime" />
     <PackageReference Include="BepInEx.Core" Version="6.0.0-be.738" PrivateAssets="all" />
     <PackageReference Include="HarmonyX" Version="2.10.2" PrivateAssets="all" />
     <PackageReference Include="Reactor" Version="2.1.0" PrivateAssets="all" />
