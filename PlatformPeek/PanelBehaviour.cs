@@ -24,6 +24,7 @@ public class PanelBehaviour : MonoBehaviour
 
     public void Update()
     {
+        SteamApi.Update();
         if (Input.GetKeyDown(KeyCode.F8)) Toggle();
     }
 
