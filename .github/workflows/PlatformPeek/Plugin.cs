@@ -90,3 +90,17 @@ internal static class LeavePatch
         if (data != null) Plugin.IdsByClient.Remove(data.Id);
     }
 }
+internal static ConfigEntry<bool> ShowButton, ButtonX, ButtonY, ButtonSize;
+
+    // inside Load(), after the other Bind calls:
+    ShowButton = Config.Bind("Button", "Enabled", true, "Show the on-screen toggle button.");
+    ButtonX    = Config.Bind("Button", "X", 20f, "Button X position.");
+    ButtonY    = Config.Bind("Button", "Y", 120f, "Button Y position.");
+    ButtonSize = Config.Bind("Button", "Size", 56f, "Button size in pixels.");
+
+    internal static void SaveButtonPos(float x, float y)
+    {
+        ButtonX.Value = x;
+        ButtonY.Value = y;
+        Instance.Config.Save();
+    }
