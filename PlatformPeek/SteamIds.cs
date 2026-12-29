@@ -9,7 +9,7 @@ internal static class SteamIds
     // Field names Innersloth has used / could use for a raw platform ID.
     private static readonly string[] Candidates =
     {
-        "SteamId", "SteamID", "SteamId64", "SteamID64", "SteamIdString", "XboxPlatformId"
+        "SteamId", "SteamID", "SteamId64", "SteamID64", "SteamIdString", "XboxPlatformId", "Puid"
     };
 
     private static readonly Regex Steam64 = new(@"^7656119\d{10}$", RegexOptions.Compiled);
@@ -29,17 +29,6 @@ internal static class SteamIds
             if (LooksLikeSteamId64(raw)) { steamId64 = raw; return true; }
         }
 
-        // Legacy fallback: pre-EOS clients put the SteamID64 straight into Puid.
-        try
-        {
-            if (data.Platform == Platforms.Steam && LooksLikeSteamId64(data.Puid))
-            {
-                steamId64 = data.Puid;
-                return true;
-            }
-        }
-        catch { }
-
         return false;
     }
 
@@ -47,8 +36,10 @@ internal static class SteamIds
     {
         try
         {
-            var field = data.GetIl2CppType().GetField(fieldName);
-            return field?.GetValue(data)?.ToString();
+            var type = data.GetIl2CppType();
+            var field = type.GetField(fieldName);
+            if (field != null) return field.GetValue(data)?.ToString();
+            return type.GetProperty(fieldName)?.GetValue(data)?.ToString();
         }
         catch { return null; }
     }

@@ -5,21 +5,25 @@ using BepInEx.Configuration;
 using BepInEx.Unity.IL2CPP;
 using HarmonyLib;
 using InnerNet;
+using Reactor;
 using UnityEngine;
 
 namespace PlatformPeek;
 
-[BepInAutoPlugin]
+[BepInPlugin(PluginGuid, "PlatformPeek", "1.0.0")]
 [BepInProcess("Among Us.exe")]
 [BepInDependency(ReactorPlugin.Id, BepInDependency.DependencyFlags.SoftDependency)]
 [BepInDependency("FusionCore", BepInDependency.DependencyFlags.SoftDependency)]
-public partial class Plugin : BasePlugin
+public class Plugin : BasePlugin
 {
+    internal const string PluginGuid = "modern29.platformpeek";
     internal static Plugin Instance { get; private set; }
     internal static Harmony Harmony { get; private set; }
 
     internal static ConfigEntry<string> ApiKey;
     internal static ConfigEntry<bool> PostToChat, ShowSelf;
+    internal static ConfigEntry<bool> ShowButton;
+    internal static ConfigEntry<float> ButtonX, ButtonY, ButtonSize;
 
     internal static readonly Dictionary<int, string> IdsByClient = new();
 
@@ -30,8 +34,12 @@ public partial class Plugin : BasePlugin
             "Optional Steam Web API key for persona/avatar/creation info. https://steamcommunity.com/dev/apikey");
         PostToChat = Config.Bind("Display", "PostToChat", true, "Announce resolved profiles in lobby chat.");
         ShowSelf   = Config.Bind("Display", "ShowSelf",   true, "Include your own row in the panel.");
+        ShowButton = Config.Bind("Button", "Enabled", true, "Show the on-screen toggle button.");
+        ButtonX    = Config.Bind("Button", "X", 20f, "Button X position.");
+        ButtonY    = Config.Bind("Button", "Y", 120f, "Button Y position.");
+        ButtonSize = Config.Bind("Button", "Size", 56f, "Button size in pixels.");
 
-        Harmony = new Harmony(Id);
+        Harmony = new Harmony(PluginGuid);
         Harmony.PatchAll();
 
         AddComponent<PanelBehaviour>();
@@ -46,14 +54,14 @@ public partial class Plugin : BasePlugin
 
             if (!SteamIds.TryGet(data.PlatformData, out var id))
             {
-                Log.LogInfo($"[{data.PlayerName}] platform={SteamIds.PlatformLabel(data.PlatformData)} " +
-                            $"puid={data.PlatformData.Puid} — no SteamID64.");
+                Instance.Log.LogInfo($"[{data.PlayerName}] platform={SteamIds.PlatformLabel(data.PlatformData)} " +
+                                     "— no SteamID64.");
                 return;
             }
 
             IdsByClient[data.Id] = id;
             var url = SteamIds.ProfileUrl(id);
-            Log.LogInfo($"[{data.PlayerName}] steam={id} {url}");
+            Instance.Log.LogInfo($"[{data.PlayerName}] steam={id} {url}");
 
             if (!string.IsNullOrWhiteSpace(ApiKey.Value) && SteamApi.NeedsFetch(id))
                 SteamApi.Fetch(ApiKey.Value, id);
@@ -61,7 +69,7 @@ public partial class Plugin : BasePlugin
             if (PostToChat.Value && HudManager.InstanceExists)
                 PostLine($"{data.PlayerName} → {url}");
         }
-        catch (Exception e) { Log.LogWarning(e); }
+        catch (Exception e) { Instance.Log.LogWarning(e); }
     }
 
     private static void PostLine(string msg)
@@ -73,6 +81,13 @@ public partial class Plugin : BasePlugin
             HudManager.Instance.Chat.AddChat(self, msg);
         }
         catch { }
+    }
+
+    internal static void SaveButtonPos(float x, float y)
+    {
+        ButtonX.Value = x;
+        ButtonY.Value = y;
+        Instance.Config.Save();
     }
 }
 
@@ -90,17 +105,3 @@ internal static class LeavePatch
         if (data != null) Plugin.IdsByClient.Remove(data.Id);
     }
 }
-internal static ConfigEntry<bool> ShowButton, ButtonX, ButtonY, ButtonSize;
-
-    // inside Load(), after the other Bind calls:
-    ShowButton = Config.Bind("Button", "Enabled", true, "Show the on-screen toggle button.");
-    ButtonX    = Config.Bind("Button", "X", 20f, "Button X position.");
-    ButtonY    = Config.Bind("Button", "Y", 120f, "Button Y position.");
-    ButtonSize = Config.Bind("Button", "Size", 56f, "Button size in pixels.");
-
-    internal static void SaveButtonPos(float x, float y)
-    {
-        ButtonX.Value = x;
-        ButtonY.Value = y;
-        Instance.Config.Save();
-    }
