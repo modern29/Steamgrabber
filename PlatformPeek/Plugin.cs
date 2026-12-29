@@ -24,6 +24,7 @@ public class Plugin : BasePlugin
     internal static ConfigEntry<bool> PostToChat, ShowSelf;
     internal static ConfigEntry<bool> ShowButton;
     internal static ConfigEntry<float> ButtonX, ButtonY, ButtonSize;
+    internal static PanelBehaviour Panel { get; private set; }
 
     internal static readonly Dictionary<int, string> IdsByClient = new();
 
@@ -42,7 +43,7 @@ public class Plugin : BasePlugin
         Harmony = new Harmony(PluginGuid);
         Harmony.PatchAll();
 
-        AddComponent<PanelBehaviour>();
+        Panel = AddComponent<PanelBehaviour>();
         Log.LogInfo("PlatformPeek loaded.");
     }
 

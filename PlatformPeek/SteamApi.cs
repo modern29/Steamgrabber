@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
 using UnityEngine.Networking;
@@ -25,33 +26,41 @@ internal static class SteamApi
         if (Cache.ContainsKey(steamId64)) return;
         Cache[steamId64] = new SteamProfile();   // placeholder = "in flight"
 
+        Plugin.Panel.StartCoroutine(FetchRoutine(apiKey, steamId64));
+    }
+
+    private static IEnumerator FetchRoutine(string apiKey, string steamId64)
+    {
         var url = "https://api.steampowered.com/ISteamUser/GetPlayerSummaries/v2/" +
                   $"?key={UnityWebRequest.EscapeURL(apiKey)}&steamids={steamId64}";
-
         var req = UnityWebRequest.Get(url);
-        var op = req.SendWebRequest();
-        op.add_completed(_ =>
+        yield return req.SendWebRequest();
+
+        try
         {
-            try
+            if (req.result != UnityWebRequest.Result.Success)
+                Cache.Remove(steamId64);
+            else
             {
-                if (req.result != UnityWebRequest.Result.Success)
-                { Cache.Remove(steamId64); return; }
-
                 var json = req.downloadHandler.text;
-                if (!json.Contains(steamId64)) { Cache.Remove(steamId64); return; }
+                if (!json.Contains(steamId64))
+                    Cache.Remove(steamId64);
+                else
+                {
+                    var p = new SteamProfile { Fetched = true };
+                    p.PersonaName = Grab(json, "personaname");
+                    p.AvatarUrl   = Grab(json, "avatarfull");
+                    p.ProfileUrl  = Grab(json, "profileurl");
+                    p.Country     = Grab(json, "loccountrycode");
+                    if (long.TryParse(Grab(json, "timecreated"), out var t)) p.CreatedUtc = t;
+                    if (int.TryParse(Grab(json, "communityvisibilitystate"), out var v)) p.Visibility = v;
 
-                var p = new SteamProfile { Fetched = true };
-                p.PersonaName = Grab(json, "personaname");
-                p.AvatarUrl   = Grab(json, "avatarfull");
-                p.ProfileUrl  = Grab(json, "profileurl");
-                p.Country     = Grab(json, "loccountrycode");
-                if (long.TryParse(Grab(json, "timecreated"), out var t)) p.CreatedUtc = t;
-                if (int.TryParse(Grab(json, "communityvisibilitystate"), out var v)) p.Visibility = v;
-
-                Cache[steamId64] = p;
+                    Cache[steamId64] = p;
+                }
             }
-            catch { Cache.Remove(steamId64); }
-        });
+        }
+        catch { Cache.Remove(steamId64); }
+        finally { req.Dispose(); }
     }
 
     private static string Grab(string json, string key)
