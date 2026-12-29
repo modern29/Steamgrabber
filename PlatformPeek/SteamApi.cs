@@ -30,7 +30,7 @@ internal static class SteamApi
 
         var req = UnityWebRequest.Get(url);
         var op = req.SendWebRequest();
-        op.completed += _ =>
+        op.add_completed(_ =>
         {
             try
             {

@@ -32,7 +32,7 @@ public class PanelBehaviour : MonoBehaviour
         if (!_init) Rebuild();
         if (AmongUsClient.Instance == null) return;
 
-        if (_open) _win = GUILayout.Window(0x9E3779, _win, Draw, "PlatformPeek — tap button to close");
+        if (_open) _win = GUILayout.Window(0x9E3779, _win, (GUI.WindowFunction)Draw, "PlatformPeek — tap button to close");
 
         if (Plugin.ShowButton.Value) DrawToggle();
     }

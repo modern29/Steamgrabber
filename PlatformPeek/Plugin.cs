@@ -54,14 +54,14 @@ public class Plugin : BasePlugin
 
             if (!SteamIds.TryGet(data.PlatformData, out var id))
             {
-                Log.LogInfo($"[{data.PlayerName}] platform={SteamIds.PlatformLabel(data.PlatformData)} " +
-                            $"puid={data.PlatformData.Puid} — no SteamID64.");
+                Instance.Log.LogInfo($"[{data.PlayerName}] platform={SteamIds.PlatformLabel(data.PlatformData)} " +
+                                     "— no SteamID64.");
                 return;
             }
 
             IdsByClient[data.Id] = id;
             var url = SteamIds.ProfileUrl(id);
-            Log.LogInfo($"[{data.PlayerName}] steam={id} {url}");
+            Instance.Log.LogInfo($"[{data.PlayerName}] steam={id} {url}");
 
             if (!string.IsNullOrWhiteSpace(ApiKey.Value) && SteamApi.NeedsFetch(id))
                 SteamApi.Fetch(ApiKey.Value, id);
@@ -69,7 +69,7 @@ public class Plugin : BasePlugin
             if (PostToChat.Value && HudManager.InstanceExists)
                 PostLine($"{data.PlayerName} → {url}");
         }
-        catch (Exception e) { Log.LogWarning(e); }
+        catch (Exception e) { Instance.Log.LogWarning(e); }
     }
 
     private static void PostLine(string msg)
