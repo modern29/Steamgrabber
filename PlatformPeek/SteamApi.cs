@@ -51,7 +51,7 @@ internal static class SteamApi
                 Cache[steamId64] = p;
             }
             catch { Cache.Remove(steamId64); }
-        };
+        });
     }
 
     private static string Grab(string json, string key)
