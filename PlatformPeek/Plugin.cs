@@ -20,6 +20,8 @@ public partial class Plugin : BasePlugin
 
     internal static ConfigEntry<string> ApiKey;
     internal static ConfigEntry<bool> PostToChat, ShowSelf;
+    internal static ConfigEntry<bool> ShowButton;
+    internal static ConfigEntry<float> ButtonX, ButtonY, ButtonSize;
 
     internal static readonly Dictionary<int, string> IdsByClient = new();
 
@@ -30,6 +32,10 @@ public partial class Plugin : BasePlugin
             "Optional Steam Web API key for persona/avatar/creation info. https://steamcommunity.com/dev/apikey");
         PostToChat = Config.Bind("Display", "PostToChat", true, "Announce resolved profiles in lobby chat.");
         ShowSelf   = Config.Bind("Display", "ShowSelf",   true, "Include your own row in the panel.");
+        ShowButton = Config.Bind("Button", "Enabled", true, "Show the on-screen toggle button.");
+        ButtonX    = Config.Bind("Button", "X", 20f, "Button X position.");
+        ButtonY    = Config.Bind("Button", "Y", 120f, "Button Y position.");
+        ButtonSize = Config.Bind("Button", "Size", 56f, "Button size in pixels.");
 
         Harmony = new Harmony(Id);
         Harmony.PatchAll();
@@ -74,6 +80,13 @@ public partial class Plugin : BasePlugin
         }
         catch { }
     }
+
+    internal static void SaveButtonPos(float x, float y)
+    {
+        ButtonX.Value = x;
+        ButtonY.Value = y;
+        Instance.Config.Save();
+    }
 }
 
 [HarmonyPatch(typeof(AmongUsClient), nameof(AmongUsClient.OnPlayerJoined))]
@@ -90,17 +103,3 @@ internal static class LeavePatch
         if (data != null) Plugin.IdsByClient.Remove(data.Id);
     }
 }
-internal static ConfigEntry<bool> ShowButton, ButtonX, ButtonY, ButtonSize;
-
-    // inside Load(), after the other Bind calls:
-    ShowButton = Config.Bind("Button", "Enabled", true, "Show the on-screen toggle button.");
-    ButtonX    = Config.Bind("Button", "X", 20f, "Button X position.");
-    ButtonY    = Config.Bind("Button", "Y", 120f, "Button Y position.");
-    ButtonSize = Config.Bind("Button", "Size", 56f, "Button size in pixels.");
-
-    internal static void SaveButtonPos(float x, float y)
-    {
-        ButtonX.Value = x;
-        ButtonY.Value = y;
-        Instance.Config.Save();
-    }
